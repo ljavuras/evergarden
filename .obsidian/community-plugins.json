@@ -4,5 +4,5 @@
   "dataview",
   "templater-obsidian",
   "obsidian-kanban",
-  "fix-require-modules"
+  "auto-ui-injector"
 ]
