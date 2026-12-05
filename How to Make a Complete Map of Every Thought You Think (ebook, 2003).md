@@ -26,21 +26,14 @@ library/rating:
 library/status: owned
 library/stage: to read
 library/progress:
+template/name: "[[note.library.book]]"
+template/version: 1
 ---
 # How to Make a Complete Map of Every Thought You Think
-```datacoretsx
-await cJS(({Datacore}) => dc = Datacore.wrap(dc));
-const { BookOverview } = await dc.require("evergarden-library", "Book");
-return BookOverview;
-```
+
 Lion emerged from his experiment a changed man. As a result of spending months thinking and writing down his thoughts with a pen, his brain had started to work  
 in new ways.
 
 ## More editions
-![[editions.base]]
 
 ## Literature notes
-```datacoretsx
-await cJS(({Datacore}) => dc = Datacore.wrap(dc));
-return await dc.require("evergarden-library", "LiteratureNotes");
-```
