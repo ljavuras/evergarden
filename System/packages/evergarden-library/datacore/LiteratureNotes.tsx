@@ -68,32 +68,34 @@ function LiteratureNotes() {
     <>
         <div className="literature-notes-header">{literatureNotes.length} literature notes</div>
         {literatureNotes.length > 0 &&
-            <dc.Table
-                rows={literatureNotes}
-                columns={[
-                    {
-                        id: "locator",
-                        value: (row) => row.locator,
-                        width:"minimum",
-                        title: (
-                            <>
-                                <dc.Icon icon="map-pin" />
-                                Locator
-                            </>
-                        )
-                    },
-                    {
-                        id: "note",
-                        value: (row) => <dc.Link link={row.note} />,
-                        title: (
-                            <>
-                                <dc.Icon icon="file" />
-                                Note
-                            </>
-                        )
-                    },
-                ]}
-            />
+            <div className="literature-notes">
+                <dc.Table
+                    rows={literatureNotes}
+                    columns={[
+                        {
+                            id: "locator",
+                            value: (row) => row.locator,
+                            width:"minimum",
+                            title: (
+                                <>
+                                    <dc.Icon icon="map-pin" />
+                                    Locator
+                                </>
+                            )
+                        },
+                        {
+                            id: "note",
+                            value: (row) => <dc.Link link={row.note} />,
+                            title: (
+                                <>
+                                    <dc.Icon icon="file" />
+                                    Note
+                                </>
+                            )
+                        },
+                    ]}
+                />
+            </div>
         }
     </>
     )

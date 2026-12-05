@@ -1,0 +1,6 @@
+.evergarden.badge {
+    font-size: var(--font-ui-smaller);
+    background-color: color-mix(in oklch, var(--mono-100) 10%, transparent);
+    padding: var(--size-2-1) var(--size-2-3);
+    border-radius: var(--radius-l);
+}

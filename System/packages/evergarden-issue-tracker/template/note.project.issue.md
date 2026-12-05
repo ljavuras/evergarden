@@ -2,53 +2,50 @@
 /**
  * Issue note
  * 
- * @version 3
+ * @version 4
  * @author ljavuras <ljavuras.py@gmail.com>
  */
 
-/**
- * `window.newIssueInfo` is a `IssueInfoExporter` object from `IssueTracker/view.js`,
- * refer to the source code for details.
- */
-let issueInfo = window.newIssueInfo;
-
-// Abort templater parsing process if `window.newIssueInfo` doesn't exist
-if (!window.newIssueInfo) {
-    new tp.obsidian.Notice(
-        "Aborted.\n" +
-        "`window.newIssueInfo` doesn't exist.\n" +
-        "Issue template can't be used directly. Use Issue Tracker to create issue instead."
-    );
-    return;
-}
-
-const { Obsidian, Templater, Script, Projects } = await cJS();
+const { Obsidian, Script } = await cJS();
+const { Templater } = VPS.require("violet-templater");
+const { Projects } = VPS.require("evergarden-project");
+const { IssueTracker } = VPS.require("evergarden-issue-tracker");
 
 tp = Templater.wrap(tp);
 
 const current_path = tp.config.target_file.path;
 const project = Projects.getProjectByPath(current_path);
 
+const info = IssueTracker.popIssueInfo();
+let { no, title, labels, content } = info ?? {};
+if (!info) {
+    no = Math.max(datacore?.query(
+        `@page and path("${tp.file.folder(true)}") and #note/issue`
+    ).map(p => p.value("issue/no"))) + 1;
+    title = tp.file.title;
+    labels = [];
+    content = "";
+}
+const config = IssueTracker.config;
+
+// Move file to issues' folder
+const issuesPath = project.path + (config.subPath? "/" + config.subPath : "");
+if (!current_path.startsWith(issuesPath + "/")) {
+    await tp.file.move(`${issuesPath}/${tp.file.title}`);
+}
+
 tR += await tp.include("[[system.common]]");  // Include common template
 Script.template.setInfo(tp);  // Template info
 tp.setFrontMatter({
-    created                : issueInfo.created.toISO(),
-    'project/issue-tracker': new Obsidian.Link(issueInfo.issueTracker, current_path).toString(),
-    'issue/no'             : issueInfo.issueNo,
+    'project/issue-tracker': new Obsidian.Link(project.issueTracker, current_path).toString(),
+    'issue/no'             : no,
     'issue/status'         : 'open',
-    'issue/labels'         : issueInfo.labels,
+    'issue/labels'         : labels,
 });
 
 tp.addTags(['note/issue']);
 -%>
-```datacoretsx
-await cJS(({ Datacore }) => dc = Datacore.wrap(dc));
-return await dc.require("evergarden-project", "Navigation");
-```
-# <% issueInfo.title %>
-```datacoretsx
-await cJS(({ Datacore }) => { dc = Datacore.wrap(dc); })
-return dc.require("evergarden-issue-tracker", "IssueToolbar");
-```
 
-<% tp.file.cursor() %>
+# <% title %>
+
+<% content %>

@@ -18,4 +18,122 @@ body {
     --evergarden-pill-border-hover: var(--tag-border-width) solid var(--tag-border-color-hover);
     --evergarden-pill-color-hover: var(--tag-color-hover);
     --evergarden-pill-text-decoration-hover: var(--tag-decoration-hover);
+
+    --datacore-table-background-color: var(--background-primary);
+    --datacore-table-border-width: 1px;
+    --datacore-table-border-color: var(--background-modifier-border);
+    --datacore-table-border-radius: var(--radius-s);
+    --datacore-table-row-height: 30px;
+    --datacore-table-group-header-background-color: var(--background-primary-alt);
+    --datacore-table-header-background-hover: var(--background-modifier-hover);
+    --datacore-table-row-background-hover: var(--bases-table-row-background-hover);
+}
+
+/**
+ * Alters Datacore's default style to look more native to Obsidian
+ */
+
+/* Match Live Preview's cursor behavior to Reading View */
+.markdown-source-view.mod-cm6 .cm-embed-block[class*="datacore"]:hover {
+    cursor: unset;
+}
+
+table.datacore-table {
+    --table-header-background: var(--datacore-table-background-color);
+    --table-column-alt-background: var(--datacore-table-background-color);
+    --table-background: var(--datacore-table-background-color);
+    --table-row-alt-background: var(--datacore-table-background-color);
+    --table-row-alt-background-hover: var(--datacore-table-background-color);
+
+    /* Rounded outer border */
+    border: var(--datacore-table-border-width) solid var(--datacore-table-border-color);
+    border-radius: var(--datacore-table-border-radius);
+    border-collapse: separate;  /* Allow rounded borders */
+    border-spacing: 0;
+
+    /* Rounded corner cells */
+    th:first-child {
+        border-top-left-radius: var(--datacore-table-border-radius);
+    }
+    th:last-child {
+        border-top-right-radius: var(--datacore-table-border-radius);
+    }
+    tr:last-child {
+        td:first-child {
+            border-bottom-left-radius: var(--datacore-table-border-radius);
+        }
+        td:last-child {
+            border-bottom-right-radius: var(--datacore-table-border-radius);
+        }
+    }
+
+    /* Remove column stripe */
+    tbody tr > td:nth-child(2n+2) {
+        background-color: unset;
+    }
+
+    /* Grid borders (vertical) */
+    th:not(:last-child),
+    td:not(:last-child) {
+        border-right: var(--datacore-table-border-width) solid var(--datacore-table-border-color);
+    }
+    /* Grid borders (horizontal) */
+    thead tr th,
+    tr:not(:last-child) td {
+        border-bottom: var(--datacore-table-border-width) solid var(--datacore-table-border-color);
+    }
+
+    /* Table height, font size */
+    thead tr th,
+    tbody tr td {
+        height: var(--datacore-table-row-height);
+        font-size: var(--font-smaller);
+        vertical-align: middle;
+    }
+
+    /* Muted smaller font within table */
+    tbody tr td {
+        font-weight: var(--font-weight);
+        color: var(--text-muted);
+    }
+    thead tr th {
+        font-weight: var(--table-header-weight);
+        color: var(--text-normal);
+    }
+
+    tr.datacore-table-group-header h2 {
+        font-size: var(--font-smaller);
+        margin-block-start: 0;
+        margin-block-end: 0;
+    }
+
+    /* Apply hover style to a header cell instead of the whole header row */
+    thead {
+        tr:hover {
+            background-color: unset;
+        }
+        th:hover {
+            background-color: var(--datacore-table-header-background-hover);
+        }
+    }
+
+    /* Table row hover highlight removed */
+    .datacore-table-row:hover {
+        background-color: unset !important;
+    }
+
+    /* Vertiaclly center align title elements */
+    .datacore-table-header-title {
+        display: flex;
+        gap: var(--size-4-1);
+    }
+
+    /* Group header */
+    tr.datacore-table-group-header {
+        background: var(--datacore-table-group-header-background-color);
+    }
+    /* Group header hover style remove */
+    .datacore-table-group-header:hover {
+        background-color: var(--datacore-table-group-header-background-color) !important;
+    }
 }

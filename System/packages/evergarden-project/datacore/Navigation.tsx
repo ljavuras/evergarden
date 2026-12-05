@@ -2,7 +2,13 @@
  * Project navigation bar
  */
 
-const { obsidian, Obsidian, Projects, Kanban, Datacore } = await cJS();
+const { obsidian, Obsidian, Projects, Kanban } = await cJS();
+const { app } = dc;
+const {
+    SelfHandledInternalLink,
+    Badge,
+    ClickableIcon,
+} = await dc.require("evergarden-design-system", "Primitive");
 
 class createNoteModal extends obsidian.Modal {
     constructor(message, createFn) {
@@ -45,20 +51,6 @@ class createNoteModal extends obsidian.Modal {
     }
 }
 
-function Anchor({ link, className, children }) {
-    return <a
-                aria-label={link.displayOrDefault()}
-                className={"internal-link " + className}
-                target="_blank"
-                rel="noopener"
-                data-tooltip-position="top"
-                data-href={link.obsidianLink()}
-                href={link.obsidianLink()}
-            >
-                {children}
-            </a>
-}
-
 function DisabledTab({ className, onClick, children }) {
     return (
         <div onClick={onClick} className={`${className} disabled`}>
@@ -71,16 +63,16 @@ function Tab({ name, icon, link, count, onClick, selected }) {
     const tabClass = "tab";
     return link.path
         ? (
-            <Anchor
+            <SelfHandledInternalLink
                 className={tabClass + (selected? " selected" : "")}
                 link={link}
             >
                 <dc.Icon icon={icon} />
                 {name}
                 {typeof count === "number" &&
-                    <span className="counter">{count}</span>
+                    <Badge>{count}</Badge>
                 }
-            </Anchor>
+            </SelfHandledInternalLink>
         )
         : (
             <DisabledTab className={tabClass} onClick={onClick}>
@@ -149,12 +141,24 @@ function KanbanTab({ project }) {
     )
 }
 
-function ProjectNavigation() {
+function Navigation() {
     const project = useProject();
 
     return (
-        <nav className="project-navigation">
+        <nav className="evergarden project-navigation">
             <ul className="tabs-container">
+                <li className="back">
+                    <ClickableIcon
+                        icon="chevron-left"
+                        label="All projects"
+                        onClick={async () => {
+                            const file = app.vault.getFileByPath(
+                                app.metadataCache.getFirstLinkpathDest("Projects")
+                            );
+                            await app.workspace.getLeaf(false)?.openFile(file);
+                        }}
+                    />
+                </li>
                 {[
                     <Tab
                         name={project?.name}
@@ -171,4 +175,4 @@ function ProjectNavigation() {
     )
 }
 
-return ProjectNavigation;
+return { Navigation };

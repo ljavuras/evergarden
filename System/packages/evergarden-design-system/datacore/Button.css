@@ -8,4 +8,17 @@ button.evergarden {
     &:disabled {
         cursor: not-allowed;
     }
+
+    &.var-outlined, &.var-text {
+        background-color: transparent;
+        box-shadow: none;
+
+        &:hover {
+            background-color: var(--interactive-hover);
+        }
+    }
+
+    &.var-outlined {
+        border: var(--border-width) solid var(--background-modifier-border);
+    }
 }

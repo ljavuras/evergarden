@@ -4,10 +4,27 @@
  * @author Ljavuras <ljavuras.py@gmail.com
  */
 
- /* Bar above table */
+/* Bar above table */
 .literature-notes-header {
     margin: var(--size-4-2);
     color: var(--text-muted);
+}
+
+.literature-notes {
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+
+    table {
+        line-height: var(--table-line-height);
+    }
+
+    td, th {
+        padding: var(--size-2-2) var(--size-4-2);
+        border: var(--table-border-width) solid var(--table-border-color);
+        max-width: var(--table-column-max-width);
+        vertical-align: var(--table-cell-vertical-alignment);
+    }
 }
 
 /* Table header styling */
@@ -17,6 +34,7 @@ th.datacore-table-header-cell {
 .datacore-table-header-title {
     display: flex;
     gap: var(--size-4-1);
+    /* white-space: nowrap; */
 }
 
 /* Prevent note title wrap, hide overflowed title */

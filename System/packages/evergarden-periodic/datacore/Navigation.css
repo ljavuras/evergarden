@@ -1,0 +1,59 @@
+/**
+ * @author Ljavuras <ljavuras.py@gmail.com>
+ */
+
+.evergarden.periodic-navigation {
+    display: flex;
+    padding: var(--size-4-1) var(--size-4-6);
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--size-4-3);
+    row-gap: var(--size-4-1);
+
+    .horz-navigation, .vert-navigation {
+        display: flex;
+        gap: var(--size-4-1);
+    }
+
+    .period {
+        display: block;
+        height: fit-content;
+        color: var(--text-normal);
+        text-decoration: none;
+        border-radius: var(--radius-s);
+
+        &:not(.current):hover {
+            background-color: var(--background-modifier-hover);
+        }
+
+        &.is-unresolved {
+            color: var(--text-faint);
+        }
+    }
+    
+    .day {
+        padding: var(--size-2-2) var(--size-2-3);
+        text-align: center;
+        border: 1px solid transparent;
+
+        &.current {
+            border: 1px solid var(--background-modifier-border);
+        }
+
+        .dom {
+            font-size: var(--font-ui-medium);
+            font-weight: var(--font-bold);
+        }
+
+        .dow {
+            color: var(--text-muted);
+            font-size: var(--font-ui-smaller);
+        }
+    }
+
+    .week, .month, .quarter, .year {
+        padding: var(--size-2-1) var(--size-2-3);
+        font-size: var(--font-ui-small);
+    }
+}

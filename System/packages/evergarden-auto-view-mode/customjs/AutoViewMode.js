@@ -27,11 +27,12 @@ class AutoViewMode extends customJS.Violet.Package {
         if (state.type !== "markdown") { return; }
 
         if (state.state.mode === "source"
-        && Obsidian.file.getTags(Obsidian.vault.getFile(state.state.file))
-        ?.some((tag) => {
-            return tag === "#is/dynamic"
-                || tag.startsWith("#is/dynamic/");
-        })) {
+            && obsidian.getAllTags(this.app.metadataCache.getCache(state.state.file))
+                ?.some((tag) => {
+                    return tag === "#is/dynamic"
+                        || tag.startsWith("#is/dynamic/");
+                })
+        ) {
             this.toggleReadingMode(leaf);
         }
     }

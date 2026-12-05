@@ -65,45 +65,59 @@ class Periodic extends customJS.Violet.Package {
                 await this.open('previous')
             }
         },
-    ]
+    ];
+
+    autoUIs = [
+        {
+            position: { zone: "eyebrow", order: 10 },
+            condition: (view) => view instanceof obsidian.MarkdownView
+                && this.isPeriodic(view.file?.basename),
+            content: "```datacorejsx\n" +
+                    `await cJS(({ Datacore }) => dc = Datacore.wrap(dc));
+                    const { DailyNavigation } = await dc.require("evergarden-periodic", "Navigation");
+                    return <DailyNavigation />` +
+                    "\n```",
+        },
+        {
+            position: {
+                zone: "body",
+                order: 10,
+                // After header 2 titled "Task"
+                anchor: {
+                    type: "section",
+                    match: { level: 2, text: "Task" },
+                }
+            },
+            condition: (view) => view instanceof obsidian.MarkdownView
+                && this.isPeriodic(view.file?.basename),
+            content: "```datacorejsx\n" +
+                    `await cJS(({ Datacore }) => dc = Datacore.wrap(dc));
+                    const { DayTask } = await dc.require("evergarden-periodic", "Task");
+                    return <DayTask />` +
+                    "\n```",
+        },
+    ];
 
     onload() {
         this.loadSettings()
         this.buildConfig();
-        
+        this.types = {
+            yearly   : new this.Type(this, "year"),
+            quarterly: new this.Type(this, "quarter"),
+            monthly  : new this.Type(this, "month"),
+            weekly   : new this.Type(this, "week"),
+            daily    : new this.Type(this, "day"),
+        };
+
         this.commands.forEach(cmd => this.addCommand(cmd));
-        this.yearly    = new this.PeriodicType(this, "year");
-        this.quarterly = new this.PeriodicType(this, "quarter");
-        this.monthly   = new this.PeriodicType(this, "month");
-        this.weekly    = new this.PeriodicType(this, "week");
-        this.daily     = new this.PeriodicType(this, "day",
-            function() {
-
-                /**
-                 * Renders project schedule for daily log
-                 * @param {DataViewInlineAPI} dv - Contains Dataview API and the
-                 * HTMLElement conatiner that Dataview renders to
-                 * @deprecated since 2024/06/01.
-                 * @todo remove `renderProjectSchedule` and `Projects.getSchedule`
-                 * after updated daily notes before 2023/06/25
-                 */
-                this.renderProjectSchedule = function(dv) {
-                        let period = dv.current().file.name;
-                        dv.taskList(customJS.Projects.getSchedule(period));
-                        dv.header(4, "Overdue");
-                        dv.taskList(customJS.Projects.getSchedule(period, true));
-                };
-            }
-        );
-
-        this.periodicTypes = [
-            this.yearly,
-            this.quarterly,
-            this.monthly,
-            this.weekly,
-            this.daily,
-        ];
+        this.autoUIs.forEach(uiSpec => this.registerAutoUI(uiSpec));
     }
+
+    get daily() { return this.types.daily; }
+    get weekly() { return this.types.weekly; }
+    get monthly() { return this.types.monthly; }
+    get quarterly() { return this.types.quarterly; }
+    get yearly() { return this.types.yearly; }
 
     buildConfig() {
         this.config = Object.assign(
@@ -118,7 +132,7 @@ class Periodic extends customJS.Violet.Package {
      * @returns {object} Info about the periodic note type
      */
     getType(string) {
-        for (const periodicType of this.periodicTypes) {
+        for (const periodicType of Object.values(this.types)) {
 
             // Test if string matches a periodic note filename format
             if (moment(string, periodicType.format, true).isValid()) {
@@ -155,7 +169,7 @@ class Periodic extends customJS.Violet.Package {
         let   periodicType = this[target];
 
         // Opens periodic note for current time
-        if (periodicType instanceof this.PeriodicType) {
+        if (periodicType instanceof this.Type) {
             let path = `${periodicType.path}/${moment().format(periodicType.format)}.md`;
             await customJS.Obsidian.vault.openFile(path);
 
@@ -199,40 +213,8 @@ class Periodic extends customJS.Violet.Package {
         }
     }
 
-    /**
-     * Rollover tasks from a previous perodic note
-     * @param {string} period - Period of a note
-     * @param {string} header - Roll over tasks under this header
-     * @param {boolean} force - Roll over completed tasks if true
-     * @returns {string} A string of markdown tasks
-     */
-    rolloverTask = async function(period, header, force = false) {
-        // TODO: performance overhead
-        //       pages are being queried and sorted each time, which is 
-        //       expensive, and could be avoided
-        // UNTESTED for weekly, monthly, quarterly and yearly notes
-
-        return customJS.Dataview.api
-            .pages(`"${this.getType(period).path}"`)  // Get all log of the same type
-            .sort(page => page.file.name, 'desc')     // Sort by date
-            .find(page => page.file.name < period)    // Previous log closest to period
-            .file.tasks                               // Get task array
-            .filter((task) => {
-                // Get tasks under header
-                return task.header.subpath == header;
-            })
-            .filter((task) => {
-                // Get completed tasks if force == true
-                return force || !task.completed;
-            })
-            .values.reduce((accumulator, currentValue, currentIndex) => {
-                // Render markdown tasks
-                return `${accumulator}${currentIndex? '\n' : ''}- [ ] ${currentValue.text}`;
-            }, "");
-    };
-
-    PeriodicType = class {
-        constructor(periodic, unit, format, init) {
+    Type = class {
+        constructor(periodic, unit, init) {
             this.type     = (unit == "day")? "daily" : `${unit}ly`;
             this.unit     = unit;
             this.units    = `${unit}s`;
@@ -243,12 +225,6 @@ class Periodic extends customJS.Violet.Package {
             if (typeof init == "function") {
                 init.call(this);
             };
-
-            this.dataviewPages = function() {
-                // TODO: Handle dataview absent error
-                return customJS.Dataview.api
-                    .pages(`"${this.path}"`);
-            }
         }
     }
 
@@ -286,18 +262,6 @@ class Periodic extends customJS.Violet.Package {
                 undefined,
                 '[]'
             );
-        }
-
-        /**
-         * A Dataview page object of this periodic note
-         * @returns {SMarkdownPage}
-         */
-        get page() {
-            return this.isValid()?
-                customJS.Dataview.api.page(
-                    `${this.type.path}/${this._string}.md`
-                ):
-                false;
         }
     }
 }

@@ -17,8 +17,3 @@ Script.template.setInfo(tp);
 // Contents of this page is dependent on other notes
 tp.addTags(['is/dynamic']);
 -%>
-```datacoretsx
-await cJS(({Datacore}) => dc = Datacore.wrap(dc));
-const { BookSeries } = await dc.require("evergarden-library", "Book");
-return BookSeries;
-```

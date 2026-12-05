@@ -12,6 +12,14 @@
     padding: var(--evergarden-pill-padding);
     transition: var(--evergarden-pill-transition);
 
+    /* Reset button style */
+    height: unset;
+    box-shadow: unset;
+
+    &.interactive {
+        cursor: pointer;
+    }
+
     &.interactive:hover {
         background: var(--evergarden-pill-background-hover);
         border: var(--evergarden-pill-border-hover);

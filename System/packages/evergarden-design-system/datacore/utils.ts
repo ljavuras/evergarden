@@ -12,10 +12,15 @@
  * {@link https://github.com/blacksmithgu/datacore/blob/31a8b18b0978f8b06d03d6dabcf023a7362b56f2/src/api/ui/basics.tsx#L207}
  */
 function combineClasses(fixed: string, ...rest: (string | undefined)[]) {
-    const nonempty = rest.filter((c) => c !== undefined);
+    const nonempty = rest.filter((c) => c);
     if (nonempty.length === 0) return fixed;
 
-    return [fixed, ...nonempty].join(" ");
+    // Remove duplicates
+    return [...new Set(
+        fixed.split(" ").concat(
+            nonempty.join(" ").split(" ")
+        )
+    )].join(" ");
 }
 
 return { combineClasses };

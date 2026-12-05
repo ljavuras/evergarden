@@ -1,6 +1,7 @@
 .evergarden.list-item {
     padding: var(--size-4-1) var(--size-4-2);
     margin: 0;
+    margin-inline-start: unset;
     margin-bottom: var(--nav-item-margin-bottom);
     font-size: max(var(--font-ui-small), var(--font-smaller));
     line-height: var(--line-height-tight);

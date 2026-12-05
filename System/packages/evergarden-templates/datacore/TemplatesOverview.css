@@ -186,15 +186,23 @@
 
     .note-list {
         margin-top: var(--size-4-4);
-        
+
         /* Remove outer borders */
         border: unset;
 
         .note {
             position: relative;
+            padding: var(--size-4-1) var(--size-4-2);
+            margin-bottom: var(--size-2-1);
+            width: 100%;
             display: flex;
             color: var(--text-muted);
-            padding-right: calc(18px + 2*var(--size-2-3));
+            font-size: max(var(--font-ui-small), var(--font-smaller));
+
+            &:hover {
+                text-decoration: none;
+                background-color: var(--nav-item-background-hover);
+            }
 
             .title, .version {
                 white-space: nowrap;
@@ -207,9 +215,8 @@
             }
 
             .update-note {
-                position: absolute;
-                right: 0;
-                top: 0;
+                padding: 0;
+                margin-left: var(--size-2-3);
             }
 
             /* Respond when hovering only on .note and not .update-note */
@@ -222,8 +229,18 @@
 }
 
 .evergarden.updater-templates {
-    .updater-template .missing {
-        margin-left: auto;
-        color: var(--text-faint);
+    .updater-template {
+        display: flex;
+        width: 100%;
+        color: var(--text-muted);
+
+        &:hover {
+            text-decoration: none;
+        }
+
+        .missing {
+            margin-left: auto;
+            color: var(--text-faint);
+        }
     }
 }

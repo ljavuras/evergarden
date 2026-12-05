@@ -62,7 +62,7 @@ After setup, you can bundle *CustomJS scripts*, *Templater templates* and *Datac
         async invoke() { /* Your invoke function */ }
     }   
     ```
-1. *Datacore* scripts requires no modification, but `datacore[jt]sx?` code blocks has to be updated, you can simply update `dc.require()` path to:
+4. *Datacore* scripts requires no modification, but `datacore[jt]sx?` code blocks has to be updated, you can simply update `dc.require()` path to:
     ```tsx
     const Component = await dc.require("new/path/to/Component.tsx");
     ```

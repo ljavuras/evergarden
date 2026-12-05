@@ -1,4 +1,6 @@
 .evergarden.list-container {
     width: 100%;
+    list-style-type: none;
     gap: unset;
+    padding-inline-start: 0;
 }

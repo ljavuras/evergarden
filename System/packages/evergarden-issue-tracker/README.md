@@ -6,7 +6,7 @@ aliases:
 ---
 # Issue Tracker
 
-A working issue tracker in *Obsidian*. Each issue represented as a single note stored in a sub-folder where an issue tracker monitors.
+A working issue tracker in *Obsidian*. Each issue represented as a single note stored in a subfolder where an issue tracker monitors.
 
 Issue can be anything that requires attention: `bug`, `issue`, `feature`, `milestone`, etc.
 

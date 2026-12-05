@@ -103,14 +103,14 @@ class Obsidian {
                 ? await app.vault.cachedRead(tfile)
                 : await app.vault.read(tfile);
             if (stripYAML) {
-                fileContent = fileContent.replace(/^---\v.*?\v---\v/s, "");
+                fileContent = fileContent.replace(/^---$[\s\S]*?^---$/m, "");
             }
             return fileContent;
         },
 
         existsFolder(folderPath) {
             folderPath = obsidian.normalizePath(folderPath);
-            return app.vault.getAbstractFileByPath(folderPath) instanceof obsidian.TFolder;
+            return !!app.vault.getFolderByPath(folderPath);
         },
 
         getFolder(folderPath) {
@@ -136,12 +136,19 @@ class Obsidian {
         },
 
         /**
-         * Creates a folder if the folder doesn't exist
+         * Creates a folder if the folder doesn't exist. Creates its parent
+         * folders as well if they don't exist.
          * @param {string} folderPath - Path of the folder
          */
         async createFolder(folderPath) {
-            if (!this.existsFolder(folderPath)) {
-                await app.vault.createFolder(folderPath);
+            if (this.existsFolder(folderPath)) return;
+            const folders = obsidian.normalizePath(folderPath).split("/");
+            let current = "";
+            for (const folder of folders) {
+                current = current? `${current}/${folder}` : folder;
+                if (!app.vault.getFolderByPath(current)) {
+                    await app.vault.createFolder(current);
+                }
             }
         },
 

@@ -25,15 +25,14 @@ const {
  * Example file structure:
  * ```
  * path/to/package/
- * ├── datacore
- * |   ├── Script.tsx     # Datacore script exporting `Component`
- * |   ├── Script.css     # Styles scoped to the script
- * |   └── Component.css  # Styles scoped to the component
- * └── styles.css         # Styles scoped to the package
+ * └── datacore
+ *     ├── Script.tsx     # Datacore script exporting `Component`
+ *     ├── Script.css     # Styles scoped to the script
+ *     └── Component.css  # Styles scoped to the component
  * ```
  * 
- * When `Script.tsx` is loaded, `Component.css`, `Script.css` and
- * styles.css` are injected into `Component`.
+ * When `Script.tsx` is loaded, `Component.css`, and `Script.css` are injected
+ * into `Component`.
  */
 function ComponentWrapper({ pkg, component, scriptPath, children, ...props }) {
     const Component = component;
@@ -41,10 +40,6 @@ function ComponentWrapper({ pkg, component, scriptPath, children, ...props }) {
     /** Match $1 folder path and $2 script file basename */
     const pathRegex = /^((?:[^/\\<>:"|?*\x00-\x1f]+[/\\])*)([^/\\<>:"|?*\x00-\x1f]+)\.[jt]sx?$/;
 
-    const packageStylePath = useMemo(
-        () => pkg && `${pkg.path}/styles.css`,
-        [pkg.path]
-    );
     const scriptStylePath = useMemo(
         () => scriptPath.replace(pathRegex, "$1$2.css"),
         [scriptPath]
@@ -55,20 +50,15 @@ function ComponentWrapper({ pkg, component, scriptPath, children, ...props }) {
     
     );
 
-    let packageStyleFile = app.vault.getFileByPath(packageStylePath);
     let scriptStyleFile = app.vault.getFileByPath(scriptStylePath);
     let componentStyleFile = scriptStylePath !== componentStylePath
         ? app.vault.getFileByPath(componentStylePath)
         : null;  // Component name === script name, skip inject style
 
-    const [packageStyle, setPackageStyle] = useState();
     const [scriptStyle, setScriptStyle] = useState();
     const [componentStyle, setComponentStyle] = useState();
 
     useEffect(() => {
-        app.vault.cachedRead(packageStyleFile)
-            .then((content: string) => setPackageStyle(content))
-            .catch((e) => {});
         app.vault.cachedRead(scriptStyleFile)
             .then((content: string) => setScriptStyle(content))
             .catch((e) => {});
@@ -78,8 +68,7 @@ function ComponentWrapper({ pkg, component, scriptPath, children, ...props }) {
     }, []);
 
     // Wait until styles are fully loaded
-    const delayDisplay = (packageStyleFile && !(typeof packageStyle === "string"))
-        || (scriptStyleFile && !(typeof scriptStyle === "string"))
+    const delayDisplay = (scriptStyleFile && !(typeof scriptStyle === "string"))
         || (componentStyleFile && !(typeof componentStyle === "string"));
 
     return (
@@ -87,7 +76,6 @@ function ComponentWrapper({ pkg, component, scriptPath, children, ...props }) {
             componentName={Component.name}
             path={scriptPath}
         >
-            {packageStyle && <style>{packageStyle}</style>}
             {scriptStyle && <style>{scriptStyle}</style>}
             {componentStyle && <style>{componentStyle}</style>}
             {!delayDisplay && <Component {...props}>{children}</Component>}

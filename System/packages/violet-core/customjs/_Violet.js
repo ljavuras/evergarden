@@ -621,6 +621,7 @@ class Violet extends obsidian.Component {
     Package = class Package extends obsidian.Component {
         app = customJS.app;
         VPS = customJS.Violet;
+        _autoui = new Set();
 
         get packageId() {
             return this.manifest.id;
@@ -642,6 +643,23 @@ class Violet extends obsidian.Component {
             if (asyncFns.length > 0) {
                 await Promise.all(asyncFns);
             }
+
+            this.register(() => {
+                const api = this.app.plugins.getPlugin("auto-ui-injector")?.api;
+                this._autoui.forEach(uiSpec => api?.unregisterAutoUI(uiSpec));
+            });
+            this.registerEvent(
+                this.app.plugins.on('changed', () => {
+                    const api = this.app.plugins.getPlugin("auto-ui-injector")?.api;
+                    this._autoui.forEach(uiSpec => {
+                        api?.registerAutoUI(uiSpec);
+                    })
+                })
+            );
+        }
+
+        async deconstructor() {
+            await this.unload();
         }
 
         getPackage(id) {
@@ -704,30 +722,16 @@ class Violet extends obsidian.Component {
             this.register(() => VPS.setting.removeSettingTab(settingTab));
         }
 
-        /**
-         * Register an embed to be rendered.
-         * @param {object} embedSpec - Positions and renders the embed
-         * @param {string} embedSpec.id
-         * @param {number} embedSpec.order
-         * @param {(view: MarkdownView) => boolean} embedSpec.shouldEmbed
-         * @param {(containerEl: HTMLElement, view: MarkdownView) => null} embedSpec.renderEmbed
-         * @param {(renderer: MarkdownPreviewRenderer) => {anchorEl: HTMLElement, order: number}} [embedSpec.locatePreviewAnchor]
-         * @param {(tree: import('@lezer/common').Tree, editorState: import('@codemirror/state').EditorState) => {pos: number, side: number}} [embedSpec.locateSourcePosition]
-         */
-        registerEmbed(embedSpec) {
-            embedSpec.id = `${this.packageId}:${embedSpec.id}`;
-            this.onPackageReady(
-                "evergarden-auto-embed",
-                "AutoEmbed",
-                (AutoEmbed) => {
-                    AutoEmbed.registerEmbed(embedSpec);
-                }
-            );
-            this.register(() => customJS.AutoEmbed?.unregisterEmbed(embedSpec.id));
+        registerAutoUI(uiSpec) {
+            const api = this.app.plugins.getPlugin("auto-ui-injector")?.api;
+            this._autoui.add(uiSpec);
+            api?.registerAutoUI(uiSpec);
         }
 
-        unregisterEmbed(embedId) {
-            customJS.AutoEmbed?.unregisterEmbed(`${this.packageId}:${embedId}`);
+        unregisterAutoUI(uiSpec) {
+            const api = this.app.plugins.getPlugin("auto-ui-injector")?.api;
+            this._autoui.delete(uiSpec);
+            api?.unregisterAutoUI(uiSpec);
         }
 
         /**

@@ -6,9 +6,10 @@ const { obsidian, app, Script } = await cJS();
 const { Templates } = VPS.require("evergarden-templates");
 
 const {
-    Pill,
+    Badge,
     ClickableIcon,
     Button,
+    SelfHandledInternalLink,
 } = await dc.require("evergarden-design-system", "Primitive");
 
 const {
@@ -21,6 +22,20 @@ const { useState, useEffect, useRef } = dc;
 const FM_TEMPLATE_NAME = Templates.getFrontmatterKey("template");
 const FM_TEMPLATE_VERSION = Templates.getFrontmatterKey("templateVersion");
 
+type TemplateInfo = {
+    source: { type: "plugin" | "package", id: string },
+    file: obsidian.TFile,
+    version: number,
+    excerpt: string,
+    existingVersions: Set<number>,
+    updatableVersions: Set<number>,
+    notes: {
+        latest: Set<_MarkdownPage>,
+        updatable: Set<_MarkdownPage>,
+        outdated: Set<_MarkdownPage>,
+    },
+}
+
 /** Group header, grouping templates from the same package or plugin */
 function TemplateSource({ source } : { source: {type: string, id: string} }) {
     if (!source) return;
@@ -32,7 +47,7 @@ function TemplateSource({ source } : { source: {type: string, id: string} }) {
         : null;
     return (
         <div className="template-source">
-            <Pill>{source.type}</Pill>
+            <Badge>{source.type}</Badge>
             <span className="name">{name}</span>
             {path? <code className="path">{path}</code> : <></>}
             <span className="id">{source.id}</span>
@@ -58,7 +73,7 @@ function TemplateBasename({ templateInfo }) {
 function TemplateVersion({ templateInfo }) {
     return (
         <div className="version">{
-            templateInfo.version
+            (templateInfo.version != null)  /* Not null or undefined */
                 ? <>
                     <span className="text-faint">Version</span> {templateInfo.version}
                 </>
@@ -141,7 +156,7 @@ function useTemplateInfo() {
     // Get templates and category them by status
     useEffect(async () => {
         const templates = await Promise.all(
-            Array.from(userTemplates).map(async (templateInfo: object) => {
+            Array.from(userTemplates).map(async (templateInfo: TemplateInfo) => {
                 // Get template version and excerpt
                 const script = Script.get(templateInfo.file);
                 templateInfo.version = await script.getVersion();
@@ -261,49 +276,48 @@ class TemplateDetailModal extends obsidian.Modal {
     }
 }
 
-function NoteList({ templateInfo }) {
-    const NoteRow = ({ note } : { note: _MarkdownPage }) => {
-        const outdated = templateInfo.notes.outdated.has(note);
-        const latest = templateInfo.notes.latest.has(note);
-        return (
-            <ListItem
-                className="note"
-                link={note.$link}
-                selfHandle
-            >
-                <span className="title">{note.$name}</span>
-                <span className="version">
-                    <span className="text-faint">
-                        Version
-                    </span> {
-                        note.field(FM_TEMPLATE_VERSION).value
-                    }
-                </span>
-                <ClickableIcon
-                    className="update-note"
-                    icon={latest
-                        ? "circle-check-big"
-                        : outdated
-                            ? "x"
-                            : "arrow-big-up-dash"
-                    }
-                    disabled={latest || outdated}
-                    label={latest
-                        ? "Up to date"
-                        : outdated
-                            ? "Missing updater"
-                            : "Update"
-                    }
-                    onMouseOver={e => e.stopPropagation()}
-                    onClick={e => {
-                        e.stopPropagation();
-                        Templates.update(app.vault.getFileByPath(note.$path));
-                    }}
-                />
-            </ListItem>
-        )
-    };
+function NoteRow({
+    note,
+    templateInfo
+} : {note: _MarkdownPage, templateInfo: TemplateInfo }) {
+    const outdated = templateInfo.notes.outdated.has(note);
+    const latest = templateInfo.notes.latest.has(note);
+    return (
+        <SelfHandledInternalLink link={note.$link} className="note">
+            <span className="title">{note.$name}</span>
+            <span className="version">
+                <span className="text-faint">
+                    Version
+                </span> {
+                    note.field(FM_TEMPLATE_VERSION).value
+                }
+            </span>
+            <ClickableIcon
+                className="update-note"
+                icon={latest
+                    ? "circle-check-big"
+                    : outdated
+                        ? "x"
+                        : "arrow-big-up-dash"
+                }
+                disabled={latest || outdated}
+                label={latest
+                    ? "Up to date"
+                    : outdated
+                        ? "Missing updater"
+                        : "Update"
+                }
+                onMouseOver={e => e.stopPropagation()}
+                onClick={e => {
+                    e.stopPropagation();
+                    Templates.update(app.vault.getFileByPath(note.$path));
+                }}
+            />
+        </SelfHandledInternalLink>
+    )
+};
 
+function NoteList({ templateInfo }) {
     templateInfo.notes.sort((a, b) => {
         if (a.$path > b.$path)
             return 1;
@@ -311,11 +325,15 @@ function NoteList({ templateInfo }) {
             return -1;
         return 0;
     });
-    return templateInfo.notes?.length
-    ? <List className="note-list">
-        {templateInfo.notes.map(note => <NoteRow note={note} />)}
-    </List>
-    : <></>
+    return <div className="note-list">
+        <dc.List
+            rows={templateInfo.notes}
+            paging={50}
+            scrollOnPaging={false}
+            type="block"
+            renderer={note => <NoteRow note={note} templateInfo={templateInfo} />}
+        />
+    </div>
 }
 
 function TemplateProgress(
@@ -392,12 +410,12 @@ function OpenTemplateButton({ templateInfo }) {
 }
 
 class ViewUpdatersModal extends obsidian.Modal {
-    constructor(templateInfo) {
+    constructor(templateInfo: TemplateInfo) {
         super(app);
         // this.setTitle("Template updaters");
-        this.modalEl.addClass("mod-form");
+        this.modalEl.addClass("mod-form", "markdown-rendered");
 
-        const getUpdaters = (type) => {
+        const getUpdaters = (type: "parse" | "compose") => {
             const updaterSet = type === "parse"
                 ? Templates.getParsers()
                 : type === "compose"
@@ -405,7 +423,11 @@ class ViewUpdatersModal extends obsidian.Modal {
                     : null;
             if (!updaterSet) return;
 
-            const updaters = [];
+            const updaters: Array<{
+                version: number,
+                exist: boolean,
+                // link: typeof dc.fileLink(),
+            }> = [];
             Array.from(updaterSet)
                 .filter(t => t.file.basename.startsWith(
                     `${templateInfo.file.basename}.${type}.`
@@ -430,6 +452,20 @@ class ViewUpdatersModal extends obsidian.Modal {
                     )),
                 })
             });
+
+            // Latest verison of the template
+            if (type === "compose"
+                && !updaters.some(u => u.version === templateInfo.version)
+            ) {
+                updaters.push({
+                    version: templateInfo.version,
+                    exist: false,
+                    link: dc.fileLink(templateInfo.file.path.replace(
+                        /\.md$/,
+                        `.compose.${templateInfo.version}.md`
+                    )),
+                });
+            }
 
             updaters.sort((a, b) => a.version - b.version);
             return updaters;
@@ -456,17 +492,18 @@ function UpdaterTemplates({ updaters }) {
         <List className="updater-templates">
         {
             updaters.map(updater => (
-                <ListItem
-                    link={updater.link}
-                    selfHandle
-                    className="updater-template"
-                >
-                    {updater.link.displayOrDefault()}
-                    {
-                        !updater.exist &&
-                        // <dc.Icon icon="alert-triangle" className="missing" />
-                        <span className="missing">Missing</span>
-                    }
+                <ListItem clickable={true}>
+                    <SelfHandledInternalLink
+                        link={updater.link}
+                        className="updater-template"
+                    >
+                        {updater.link.displayOrDefault()}
+                        {
+                            !updater.exist &&
+                            // <dc.Icon icon="alert-triangle" className="missing" />
+                            <span className="missing">Missing</span>
+                        }
+                    </SelfHandledInternalLink>
                 </ListItem>
             ))
         }

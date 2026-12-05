@@ -16,7 +16,7 @@ Use the [Obsidian Web Clipper](https://obsidian.md/clipper) with the provided cl
 
 ## The library
 
-`Library.base` displays all books clipped from Goodreads. Books are identified by the tag `#a/source/book`.
+[[Library.base]] displays all books clipped from Goodreads. Books are identified by the tag `#a/source/book`.
 
 ![[Library screenshot.png]]
 

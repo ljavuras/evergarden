@@ -2,8 +2,24 @@ class Area extends customJS.Violet.Package {
     areas = new Map();
     _updateQueue = [];
 
-    constructor() {
-        super();
+    autoUIs = [
+        {
+            position: { zone: "preface", order: 10 },
+            condition: (view) => {
+                if (!view instanceof obsidian.MarkdownView) return false;
+                const path = view.file?.path;
+                const cache = app.metadataCache.getCache(path);
+                const tags = obsidian.getAllTags(cache);
+                return tags?.some(tag => /^#note\/area($|\/)/.test(tag));
+            },
+            content: "```datacorejsx\n" +
+                    `await cJS(({ Datacore }) => dc = Datacore.wrap(dc));
+                    return await dc.require("evergarden-area", "Area");` +
+                    "\n```"
+        }
+    ];
+
+    onload() {
         let { vault } = customJS.app;
 
         // Init areas
@@ -37,6 +53,8 @@ class Area extends customJS.Violet.Package {
                 this._updateQueue = [];
             })
         );
+        
+        this.autoUIs.forEach(spec => this.registerAutoUI(spec));
     }
 
     getByPath(path) {
@@ -69,7 +87,7 @@ class Area extends customJS.Violet.Package {
         }
 
         linkSuper() {
-            let superLinks = this.page.$frontmatter["area/super"]?.value;
+            let superLinks = this.page.value("area/super");
             superLinks = Array.isArray(superLinks)? superLinks : [superLinks];
             superLinks.forEach((superLink) => {
                 const superArea = this.areas.get(superLink.path);

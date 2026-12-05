@@ -7,6 +7,7 @@
 .issueTracker-issue {
 	--color-issue-open: #378a42;
 	--color-issue-closed: #6d5499;
+    padding: var(--size-4-4) 0;
     cursor: default;
 }
 

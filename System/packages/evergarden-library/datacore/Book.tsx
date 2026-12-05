@@ -40,7 +40,7 @@ function Authors({ authors }) {
             <InlineList>
                 {
                     authors?.map((link, index, array) => (
-                        <dc.Link link={link} />
+                        <InternalLink link={link} />
                     ))
                 }
             </InlineList>
@@ -268,7 +268,7 @@ function BookOverview() {
                                         link.fileName().endsWith(" (Series)")
                                         ? (
                                             <>
-                                                <dc.Link
+                                                <InternalLink
                                                     link={link.withDisplay(
                                                         link.fileName().replace(/ \(Series\)$/, "")
                                                     )}
@@ -483,7 +483,7 @@ function BookSeries() {
                         </InternalLink>
                         <div className="info">
                             <div className="title">
-                                <dc.Link
+                                <InternalLink
                                     link={book.link.withDisplay(book.metadata.title)}
                                 />
                             </div>

@@ -1,0 +1,188 @@
+/**
+ * @author Ljavuras <ljavuras.py@gmail.com>
+ */
+
+.evergarden.issue-tracker {
+    --color-open: var(--color-green);
+    --color-closed: var(--color-purple);
+    --issue-list-radius: var(--datacore-table-border-radius);
+    --issue-list-border-width: var(--datacore-table-border-width);
+    --issue-list-border-color: var(--datacore-table-border-color);
+
+    .hero {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .query-bar {
+        position: relative;
+        width: 100%;
+        margin-bottom: var(--size-4-4);
+
+        .query {
+            width: 100%;
+
+            &.error {
+                background-color: color-mix(in oklch, var(--background-modifier-error) 20%, transparent);
+                border-color: var(--background-modifier-error);
+            
+                &:focus {
+                    box-shadow: 0 0 0 var(--input-border-width-focus) var(--background-modifier-error);
+                }
+            }
+        }
+
+        .buttons {
+            --height-difference: calc(var(--input-height) - var(--icon-size) - var(--size-2-2) * 2);
+            position: absolute;
+            top: 0;
+            right: 0;
+            padding: calc(var(--height-difference) / 2);
+            display: flex;
+            gap: var(--size-2-1);
+            align-items: center;
+            height: 100%;
+        }
+    }
+
+    .query-toolbar {
+        padding: var(--size-4-2);
+        border: var(--issue-list-border-width) solid var(--issue-list-border-color);
+        border-bottom: none;
+        border-radius: var(--issue-list-radius) var(--issue-list-radius) 0 0;
+        background-color: var(--background-secondary);
+
+        .status-override {
+            gap: var(--size-4-1);
+            color: var(--text-muted);
+
+            .badge {
+                font-width: var(--font-normal);
+                color: var(--text-normal);
+            }
+        }
+
+        &.display-open .open, &.display-closed .closed {
+            font-weight: var(--font-bold);
+            color: var(--text-normal);
+        }
+    }
+
+    table.datacore-table {
+        margin-block-start: 0;
+        border-top-left-radius: 0;
+        border-top-right-radius: 0;
+        border-top: none;
+
+        /* Remove header */
+        thead {
+            display: none;
+        }
+
+        td.datacore-table-cell {
+            min-width: 0;
+            border-right: none;
+
+            /* Status icon */
+            &:first-child {
+                width: 1px;  /* Shrink to minimum */
+                padding-top: var(--size-4-2);
+                padding-right: 0;
+                vertical-align: top;
+            }
+        }
+    }
+
+    .no-results {
+        padding: var(--size-4-8);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--size-4-2);
+        border: var(--issue-list-border-width) solid var(--issue-list-border-color);
+        border-bottom-left-radius: var(--issue-list-radius);
+        border-bottom-right-radius: var(--issue-list-radius);
+    }
+
+    .issue-open svg {
+        stroke: var(--color-open);
+    }
+
+    .issue-closed svg {
+        stroke: var(--color-closed);
+    }
+
+    .issue-title {
+        font-size: var(--font-ui-small);
+
+        &> *:not(style) {
+            display: inline-block;
+            margin: 0 var(--size-2-1);
+        }
+        
+        .issue-label {
+            --label-background-color: color-mix(in oklch, var(--label-color) 10%, transparent);
+            --label-border-color: color-mix(in oklch, var(--label-color) 15%, transparent);
+            --label-background-color-hover: color-mix(in oklch, var(--label-color) 20%, transparent);
+            --label-border-color-hover: color-mix(in oklch, var(--label-color) 15%, transparent);
+            background-color: var(--label-background-color, var(--background-secondary));
+            border: var(--tag-border-width) solid var(--label-border-color);
+            color: var(--label-color, var(--text-muted));
+
+            &:hover {
+                color: var(--label-color, var(--text-muted));
+                background-color: var(--label-background-color-hover, var(--interactive-hover));
+                border: var(--tag-border-width) solid var(--label-border-color-hover);
+            }
+
+            &[label="bug"] {
+                --label-color: var(--color-red);
+            }
+
+            &[label="feature"] {
+                --label-color: var(--color-green);
+            }
+
+            &[label="issue"] {
+                --label-color: var(--color-yellow);
+            }
+
+            &[label="enhancement"] {
+                --label-color: var(--color-cyan);
+            }
+
+            &[label="milestone"] {
+                --label-color: var(--color-blue);
+            }
+        }
+    }
+
+    .issue-subtitle {
+        font-size: var(--font-ui-smaller);
+        color: var(--text-faint);
+    }
+    
+    /* Hide pager if no second page */
+    .dc-paging-control:has(> :nth-child(-n + 3):last-child) {
+        display: none;
+    }
+}
+
+.evergarden.create-issue {
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-4-2);
+    
+    .issue-content {
+        margin-top: var(--size-4-3);
+        min-height: 20lh;
+        resize: vertical;
+    }
+
+    .actions {
+        display: flex;
+        justify-content: end;
+        gap: var(--size-4-2);
+    }
+}

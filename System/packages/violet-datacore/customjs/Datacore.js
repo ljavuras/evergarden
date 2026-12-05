@@ -38,7 +38,7 @@ class Datacore extends customJS.Violet.Package {
             }
         }
 
-        for (const vaultEvent of ['create', 'delete', 'rename']) {
+        for (const vaultEvent of ['create', 'modify', 'delete', 'rename']) {
             this.registerEvent(
                 this.vault.on(vaultEvent, (file, oldPath) => {
                     if (!(file instanceof obsidian.TFile)) return;
@@ -90,12 +90,15 @@ class Datacore extends customJS.Violet.Package {
         });
 
         this.config.folders.forEach((folderItem) => {
-            customJS.Obsidian.vault.getFilesFromFolder(folderItem.path)
-            .forEach((file) => {
-                if (!this.SCRIPT_REGEX.test(file.path)) return;
-                this.config.scripts[folderItem.packageId] ??= {};
-                this.config.scripts[folderItem.packageId][file.basename] = file.path;
-            });
+            obsidian.Vault.recurseChildren(
+                this.app.vault.getFolderByPath(folderItem.path),
+                (file) => {
+                    if (!file instanceof obsidian.TFile) return;
+                    if (!this.SCRIPT_REGEX.test(file.path)) return;
+                    this.config.scripts[folderItem.packageId] ??= {};
+                    this.config.scripts[folderItem.packageId][file.basename] = file.path;
+                }
+            );
         });
     }
 
@@ -225,14 +228,13 @@ class Datacore extends customJS.Violet.Package {
          * - Automatic style injection:
          *   ```
          *   path/to/package/
-         *   ├── datacore
-         *   |   ├── Script.tsx     # Datacore script exporting `Component`
-         *   |   ├── Script.css     # Styles scoped to the script
-         *   |   └── Component.css  # Styles scoped to the component
-         *   └── styles.css         # Styles scoped to the package
+         *   └── datacore
+         *       ├── Script.tsx     # Datacore script exporting `Component`
+         *       ├── Script.css     # Styles scoped to the script
+         *       └── Component.css  # Styles scoped to the component
          *   ```
-         *   When `Script.tsx` is loaded, `Component.css`, `Script.css` and
-         *   styles.css` are injected into `Component`.
+         *   When `Script.tsx` is loaded, `Component.css`, and `Script.css` are
+         *   injected into `Component`.
          * - Error boundary - Displays errored component name, script path, and
          *   logs the error to console.
          * - Dev mode auto-refresh - When `dc.config.dev` is `true`, exported
@@ -253,6 +255,8 @@ class Datacore extends customJS.Violet.Package {
          * @returns {any}
          */
         async require(pathOrPackage, scriptName) {
+            if (pathOrPackage === "obsidian") return obsidian;
+
             const scriptPath = scriptName
                 ? await this.violetDatacore.getScriptPath(pathOrPackage, scriptName)
                 // Convert Link to string

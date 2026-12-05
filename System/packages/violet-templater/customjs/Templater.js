@@ -289,16 +289,14 @@ class Templater extends customJS.Violet.Package {
                 file: app.vault.getFileByPath(t.path),
             })
         );
-        let inFolderTemplates = this.config.folders
-        .map((t) => 
-            customJS.Obsidian.vault
-            .getFilesFromFolder(t.path)
-            .map(file => ({
-                source: t.source,
-                file,
-            }))
-        )
-        .flat();
+        let inFolderTemplates = [];
+        this.config.folders.forEach((t) => {
+            obsidian.Vault.recurseChildren(
+                this.app.vault.getFolderByPath(t.path),
+                (file) => file instanceof obsidian.TFile &&
+                    inFolderTemplates.push({ source: t.source, file })
+            )
+        });
         templateItems = templateItems.concat(inFolderTemplates ?? []);
         templateItems.sort(
             (a, b) => a.file.basename.localeCompare(b.file.basename)
@@ -321,10 +319,15 @@ class Templater extends customJS.Violet.Package {
         .concat(
             this.config.folders
             .filter(t => t.source.id === packageId)
-            .map(t => customJS.Obsidian.vault
-                .getFilesFromFolder(t.path)
-                .map(file => ({ source: t.source, file }))
-            )
+            .map(t => {
+                const files = [];
+                obsidian.Vault.recurseChildren(
+                    this.app.vault.getFolderByPath(t.path),
+                    (file) => file instanceof obsidian.TFile &&
+                        files.push({ source: t.source, file })
+                );
+                return files;
+            })
             .flat() ?? []
         );
         this.templates.sort(
@@ -383,7 +386,9 @@ class Templater extends customJS.Violet.Package {
 
         let state = {
             file: file,
-            prevFile: customJS.Obsidian.workspace.getPreviousFile(),
+            prevFile: this.app.vault.getFileByPath(
+                this.app.workspace.getLastOpenFiles()[1]
+            ),
         };
 
         // Each resolver tries to resolve a template, returns undefined if
@@ -457,7 +462,8 @@ class Templater extends customJS.Violet.Package {
                 );
 
                 if (project) {
-                    await customJS.Obsidian.vault.createFolder(project.notePath);
+                    if (!this.app.vault.getFolderByPath(project.notePath))
+                        await this.app.vault.createFolder(project.notePath);
 
                     return (moment(state.file.basename,
                             "[meeting.]YYYY-MM-DD",
@@ -473,8 +479,9 @@ class Templater extends customJS.Violet.Package {
              * created through link clicks and creating new note from template
              */
             (state) => {
-                if (customJS.Obsidian.file.getTags(state.prevFile)
-                    ?.includes("#zettel/permanent")
+                if (obsidian.getAllTags(
+                        this.app.metadataCache.getFileCache(state.prevFile)
+                    )?.includes("#zettel/permanent")
                 ) {
                     return "note.permanent";
                 }
@@ -544,7 +551,7 @@ class Templater extends customJS.Violet.Package {
             template = this.getFile(template);
         }
 
-        let targetTFile = customJS.Obsidian.vault.getFile(filePath);
+        let targetTFile = this.app.vault.getFileByPath(filePath);
 
         await this.plugin.templater.write_template_to_file(
             template,
@@ -655,9 +662,12 @@ class Templater extends customJS.Violet.Package {
         setFrontMatter(properties) {
             // Prevent race condition between Templater and Obsidian
             this.hooks.on_all_templates_executed(() => {
-                customJS.Obsidian.frontmatter.set(
+                app.fileManager.processFrontMatter(
                     this.config.target_file,
-                    properties
+                    (frontmatter) => {
+                        for (const [key, value] of Object.entries(properties))
+                            frontmatter[key] = value;
+                    }
                 );
             });
         }
@@ -669,10 +679,16 @@ class Templater extends customJS.Violet.Package {
         addTags(tags) {
             // Prevent race condition between Templater and Obsidian
             this.hooks.on_all_templates_executed(() => {
-                customJS.Obsidian.frontmatter.addTags(
+                this.app.fileManager.processFrontMatter(
                     this.config.target_file,
-                    tags
-                );
+                    (frontmatter) => {
+                        if (!frontmatter.tags) {
+                            frontmatter.tags = tags;
+                            return;
+                        }
+                        frontmatter.tags.push(...tags);
+                    }
+                )
             });
         }
     }
@@ -729,9 +745,10 @@ class Templater extends customJS.Violet.Package {
                         templateItem.file
                     );
                     let mode = event.ctrlKey
-                    ? (event.altKey? "split-right" : "new-tab")
-                    : "current";
-                    customJS.Obsidian.vault.openFile(newNote, mode);
+                    ? (event.altKey? "split" : true)
+                    : false;
+                    const activeLeaf = this.app.workspace.getLeaf(mode);
+                    await activeLeaf.openFile(newNote)
                     break;
                 case this.templater.RunMode.AppendActiveFile:
                     newNote = await this.templater.insertTemplateToActiveNote(

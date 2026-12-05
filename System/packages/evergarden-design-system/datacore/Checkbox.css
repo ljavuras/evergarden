@@ -1,0 +1,26 @@
+/**
+ * @author Ljavuras <ljavuras.py@gmail.com>
+ */
+
+.evergarden.checkbox {
+    font-size: var(--font-text-size);
+    margin: 0;
+    margin-inline-start: -.25em;
+    color: var(--text-normal);
+
+    /* Fix checkbox alignment */
+    line-height: var(--line-height-tight);
+    /* Fix height change due to alignment fix */
+    padding: calc(var(--list-spacing) + (var(--line-height-normal) - var(--line-height-tight)) * 1em / 2) 0;
+
+    &:hover {
+        opacity: unset;
+    }
+
+    input[type="checkbox"] {
+        margin-inline-start: var(--checkbox-margin-inline-start);
+        margin-inline-end: .75em;
+        width: var(--checkbox-size);
+        height: var(--checkbox-size);
+    }
+}

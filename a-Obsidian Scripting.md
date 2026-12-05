@@ -6,9 +6,5 @@ tags:
   - is/dynamic
   - note/area
 template/name: "[[note.area]]"
-template/version: 1
+template/version: 2
 ---
-```datacoretsx
-await cJS(({ Datacore }) => dc = Datacore.wrap(dc));
-return await dc.require("evergarden-area", "Area");
-```

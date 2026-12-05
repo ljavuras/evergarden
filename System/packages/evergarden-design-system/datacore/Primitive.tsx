@@ -2,18 +2,21 @@
  * @author Ljavuras <ljavuras.py@gmail.com>
  */
 
-const { app, obsidian } = await cJS();
-
 const { Datacore } = VPS.require("violet-datacore");
 dc = Datacore.wrap(dc);
+
+const { Keymap } = await dc.require("obsidian");
+const { app, useCallback } = dc;
 
 const { combineClasses } = await dc.require("evergarden-design-system", "utils");
 
 function InternalLink({ link, className, children, ...props }) {
+    const path = link.path + (/.+\..+$/.test(link.path)? "" : ".md");
+    const unresolved = app.vault.getFileByPath(path)? "" : "is-unresolved";
     return (
         <a
             aria-label={link.displayOrDefault()}
-            className={combineClasses("internal-link", className)}
+            className={combineClasses("internal-link", unresolved, className)}
             target="_blank"
             rel="noopener"
             data-tooltip-position="top"
@@ -40,33 +43,33 @@ function SelfHandledInternalLink({
     sourcePath="",
     ...props
 }) {
+    const clickHandler = useCallback((event: PointerEvent) => {
+        const linktext = link.obsidianLink();
+        if (!linktext) return;
+        app.workspace.openLinkText(
+            linktext,
+            sourcePath,
+            Keymap.isModEvent(event)
+        );
+    }, [link, sourcePath]);
+
     return (
         <InternalLink
             link={link}
-            onClick={event => {
-                const linktext = link.obsidianLink();
-                if (linktext) {
-                    // onInternalLinkClick
-                    app.workspace.openLinkText(
-                        linktext,
-                        sourcePath,
-                        obsidian.Keymap.isModEvent(event)
-                    );
-                }
-            }}
+            onClick={clickHandler}
+            onAuxClick={clickHandler}
             onMouseOver={event => {
                 const linktext = link.obsidianLink();
-                if (linktext) {
-                    // onInternalLinkMouseover
-                    app.workspace.trigger("hover-link", {
-                        event,
-                        source: "preview",
-                        hoverParent: { hoverPopover: null },
-                        targetEl: event.currentTarget,
-                        linktext: linktext,
-                        sourcePath: sourcePath,
-                    });
-                }
+                if (!linktext) return;
+                // onInternalLinkMouseover
+                app.workspace.trigger("hover-link", {
+                    event,
+                    source: "preview",
+                    hoverParent: { hoverPopover: null },
+                    targetEl: event.currentTarget,
+                    linktext: linktext,
+                    sourcePath: sourcePath,
+                });
             }}
             {...props}
         />
@@ -86,7 +89,7 @@ function ExternalLink({ href, className, children, ...props }) {
     )
 }
 
-function Pill({ className, children, link, ...props }) {
+function Pill({ className, children, link, onClick, ...props }) {
     return (link
         ? <InternalLink
             className={combineClasses("evergarden pill interactive", className)}
@@ -95,31 +98,54 @@ function Pill({ className, children, link, ...props }) {
         >
             {children}
         </InternalLink>
-        : <span
-            className={combineClasses("evergarden pill", className)}
-            {...props}
-        >
-            {children}
-        </span>
+        : (onClick
+            ? <button
+                type="button"
+                className={combineClasses("evergarden pill interactive", className)}
+                onClick={onClick}
+                {...props}
+            >
+                {children}
+            </button>
+            : <span
+                className={combineClasses("evergarden pill", className)}
+                {...props}
+            >
+                {children}
+            </span>
+        )
     )
 }
 
-function Button(
-    { className="", mod, isLoading, children, ...props }
-    : {
-        className: string,
-        mod: null | "cta" | "warning" | "destructive" | "cancel",
-        isLoading: boolean,
-        children: ComponentChildren,
-        props: any
-    }
-) {
+function Badge({ className, children, ...props } : {
+    className?: string,
+    children?: ComponentChildren,
+    props?: any
+}) {
+    return <span
+        className={combineClasses("evergarden badge", className)}
+        {...props}
+    >
+        {children}
+    </span>
+}
+
+function Button({ className, mod, variant, isLoading, children, ...props } : {
+    className?: string,
+    mod?: null | "cta" | "warning" | "destructive" | "cancel",
+    variant?: null | "contained" | "outlined" | "text",
+    isLoading?: boolean,
+    children?: ComponentChildren,
+    props: any
+}) {
     return (
         <button
+            type="button"
             className={combineClasses(
                 "evergarden",
-                mod? ` mod-${mod}` : null,
-                isLoading? " mod-loading": null,
+                mod? `mod-${mod}` : null,
+                variant? `var-${variant}` : null,
+                isLoading? "mod-loading": null,
                 className,
             )}
             {...props}
@@ -141,7 +167,8 @@ function ClickableIcon({
     return (
         <div
             className={combineClasses(
-                "clickable-icon ",
+                "evergarden",
+                "clickable-icon",
                 className,
                 isActive? " is-active" : "",
             )}
@@ -155,11 +182,20 @@ function ClickableIcon({
     )
 }
 
+function Checkbox({ className, ...props } : { className: string, props: any }) {
+    return <dc.Checkbox
+        className={combineClasses("evergarden checkbox", className)}
+        {...props}
+    />
+}
+
 return {
     InternalLink,
     SelfHandledInternalLink,
     ExternalLink,
-    Pill, 
+    Pill,
+    Badge,
     Button,
     ClickableIcon,
+    Checkbox,
 }

@@ -123,23 +123,22 @@ class Templates extends VPS.Package {
             }
         }
 
-        const settings = this.config;
         const metadata = this.app.metadataCache.getFileCache(file);
 
         const link = metadata.frontmatterLinks
-            ?.find(link => link.key === settings.template.key);
+            ?.find(link => link.key === this.config.frontmatter.template);
         if (!link) return {
             success: false,
             message: formatMessage(
-                `${file.path} missing frontmatter: ${settings.template.key}.`
+                `${file.path} missing frontmatter: ${this.config.frontmatter.template}.`
             ),
         };
 
-        const version = metadata.frontmatter?.[settings.templateVersion.key];
+        const version = metadata.frontmatter?.[this.config.frontmatter.templateVersion];
         if (!version) return {
             success: false,
             message: formatMessage(
-                `${file.path} missing frontmatter: ${settings.templateVersion.key}.`
+                `${file.path} missing frontmatter: ${this.config.frontmatter.templateVersion}.`
             ),
         };
         const parser = this.Templater.getFile(`${link.link}.parse.${version}`);
@@ -327,7 +326,7 @@ class Templates extends VPS.Package {
         setVersion() {
             const version = Number(
                 this.config.template_file.basename
-                    .match(/.+\.compose\.(\d+)$/)?.group[1]
+                    .match(/.+\.compose\.(\d+)$/)?.[1]
             );
             if (Number.isNaN(version)) {
                 throw new Error(

@@ -20,6 +20,9 @@ views:
     order:
       - library/title
       - library/edition
+    sort:
+      - property: library/title
+        direction: ASC
     image: note.library/cover
     imageAspectRatio: 1.55
     cardSize: 120

@@ -22,6 +22,7 @@ template/version: 1
 
 ## Done
 
+- [ ] Update package and their settings if they change
 
 
 

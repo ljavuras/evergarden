@@ -2,7 +2,7 @@
 /**
  * Meeting note within projects
  * 
- * @version 2
+ * @version 3
  * @author Ljavuras <ljavuras.py@gmail.com>
  */
 
@@ -30,10 +30,6 @@ tp.setFrontMatter({
     'project/main': project.link.setSourcePath(file_path).toString(),
 });
 -%>
-```datacoretsx
-await cJS(({ Datacore }) => dc = Datacore.wrap(dc));
-return await dc.require("evergarden-project", "Navigation");
-```
 # Meeting Notes - <% meeting_date.format("YYYY/MM/DD") %>
 Location: <% tp.file.cursor(1) %>
 Attendees: <% tp.file.cursor(2) %>

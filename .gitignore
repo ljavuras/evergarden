@@ -3,3 +3,6 @@
 
 # Free File Sync
 *.ffs_batch
+
+# Vault
+**/archive/**

@@ -2,6 +2,13 @@
 tags:
   - is/dynamic
 ---
-```dataviewjs
-dv.view("System/script/Dataview/note/Home");
-```
+- Discover
+    - [[Projects]]
+    - [[Areas]]
+    - [[Library.base|Library]]
+- Manage
+    - [[Vault]]
+    - [[Templates]]
+- About
+    - [[System/README|Evergarden]]
+    - [[Project Violet]]

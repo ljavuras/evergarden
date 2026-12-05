@@ -2,7 +2,7 @@
 /**
  * Area
  * 
- * @version 1
+ * @version 2
  */
 const { Templater, Area, Script } = await cJS();
 
@@ -20,7 +20,3 @@ tp.hooks.on_all_templates_executed(() => {
     Area.push(tp.config.target_file.path);
 });
 -%>
-```datacoretsx
-await cJS(({ Datacore }) => dc = Datacore.wrap(dc));
-return await dc.require("evergarden-area", "Area");
-```

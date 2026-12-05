@@ -9,7 +9,7 @@ class Projects extends customJS.Violet.Package {
 
     onload() {
         this.commands.forEach(cmd => this.addCommand(cmd));
-        this.embeds.forEach((embedSpec) => this.registerEmbed(embedSpec));
+        this.autoUIs.forEach(uiSpec => this.registerAutoUI(uiSpec));
     }
 
     /**
@@ -19,11 +19,8 @@ class Projects extends customJS.Violet.Package {
      * @returns {Projects.Project[]}
      */
     getProjects(projectState) {
-        let projects = customJS.Dataview.api.pages("#a/project")
-            .array()
-            .map(page => new this.Project(
-                customJS.Dataview.getFile(page)
-            ));
+        let projects = datacore.query(`@page and #a/project`)
+            .map(p => this.app.vault.getFileByPath(p.$path));
         
         if (projectState) {
             projects = projects.filter(project => project.state == projectState);
@@ -48,11 +45,8 @@ class Projects extends customJS.Violet.Package {
      */
     exists(projectName) {
         const path = `${this._path}/${projectName}/${projectName}.md`;
-        if (customJS.Obsidian.vault.existsFile(path)) {
-            let file = customJS.Obsidian.vault.getFile(path);
-            return file && this.isProject(file);
-        }
-        return false;
+        const file = this.app.vault.getFileByPath(path);
+        return file? this.isProject(file) : false;
     }
 
     /**
@@ -100,7 +94,7 @@ class Projects extends customJS.Violet.Package {
         ))?.groups.name;
 
         if (!name) { return; }
-        let file = customJS.Obsidian.vault.getFile(
+        let file = this.app.vault.getFileByPath(
             `${this._path}/${name}/${name}.md`
         );
         
@@ -111,7 +105,7 @@ class Projects extends customJS.Violet.Package {
     }
 
     getProjectByName(name) {
-        let file = customJS.Obsidian.vault.getFile(
+        let file = this.app.vault.getFileByPath(
             `${this._path}/${name}/${name}.md`
         );
 
@@ -195,22 +189,19 @@ class Projects extends customJS.Violet.Package {
         },
     ]
 
-    embeds = [
+    autoUIs = [
         {
-            id: `top-nav-bar`,
-            order: -1,
-            shouldEmbed: (view) => this.isInProject(view.path),
-            renderEmbed: (el, view) => {
-                datacore.executeJsx(
+            position: { zone: "eyebrow", order: 10 },
+            condition: (view) => (view instanceof obsidian.MarkdownView
+                || view.getViewType() === "kanban")
+                && this.isInProject(view.file?.path),
+            content: "```datacorejsx\n" +
                     `await cJS(({ Datacore }) => dc = Datacore.wrap(dc));
-                    return await dc.require("evergarden-project", "Navigation");`,
-                    el,
-                    view,
-                    view.path
-                )
-            },
+                    const { Navigation } = await dc.require("evergarden-project", "Navigation");
+                    return <Navigation />` +
+                    "\n```",
         },
-    ]
+    ];
 
     Project = class {
 
@@ -224,49 +215,10 @@ class Projects extends customJS.Violet.Package {
             this.path = file.parent.path;
             this.state = customJS.Obsidian.frontmatter.get(file)
                 ?.['project/state'];
-
-            // Main page of the project
-            // Dataview SMarkdownPage
-            this.mainPage = DataviewAPI.page(file.path);
-
-            /**
-             * Schedule are markdown tasks in main file under "Schedule" heading
-             * with due field.
-             */
-            this.schedule = this.mainPage.file.tasks
-                .filter((task) => {
-
-                    // Select tasks under "Schedule" header &
-                    // Keep tasks that has a due value
-                    return task.header.subpath = "Schedule" &&
-                           customJS.Dataview.hasField(task.text, "due");
-                })
-                .map((task) => {
-
-                    // Clone to future-proof as task.children is depricated
-                    task.subtasks = task.children;
-
-                    // Initialize due field
-                    let dueText = customJS.Dataview.getField(
-                        task.text,
-                        "due"
-                    );
-
-                    let dueType = customJS.Periodic.getType(dueText);
-                    task.due = {
-                        text: dueText,
-                        type: dueType.type,
-                        unit: dueType.unit,
-                        format: dueType.format,
-                        moment: moment(dueText, dueType.format),
-                    };
-
-                    return task;
-                });
         }
 
         get notePath() {
-            return `${this.mainPage.file.folder}/notes`;
+            return `${this.path}/notes`;
         }
 
         get link() {
@@ -325,157 +277,6 @@ class Projects extends customJS.Violet.Package {
             );
 
             return kanban;
-        }
-        
-        /** 
-         * Get schedule of a time period of a project
-         * @param {string} period - The time period to get schedule from
-         * @returns {STask[]} Array of dataview tasks
-         */
-        getSchedule(period) {
-            let dueRegexes = [];
-            let tasks = [];
-
-            // Populate dueRegexes
-            switch (customJS.Periodic.getType(period).type) {
-                case "yearly":
-                    /**
-                     * Yearly schedule fallback
-                     * year
-                     */
-                    dueRegexes = [
-                        new RegExp('^' + period + '$'),
-                    ]
-                    break;
-
-                case "quarterly":
-                    let timeMoment = moment(period, customJS.Periodic.quarterly.format);
-
-                    let year    = timeMoment.year();
-                    let quarter = timeMoment.quarter();
-
-                    // MM formated months in this quarter period
-                    let months  = [1, 2, 3]
-                        .map(m => m + (quarter - 1)*3)
-                        .map(m => m.toString().padStart(2, "0"));
-
-                    /**
-                     * Quarterly schedule fallback
-                     * quarter > month > year
-                     */
-                    dueRegexes = [
-                        new RegExp('^' + period + '$'),
-                        new RegExp(String.raw`^${year}-(${months.join("|")})$`),
-                        new RegExp('^'+ year + '$')
-                    ];
-                    break;
-
-                case "monthly":
-                    /**
-                     * Monthly schedule fallback
-                     * month
-                     */
-                    dueRegexes = [
-                        new RegExp('^' + period + '$'),
-                    ]
-                    break;
-
-                case "weekly":
-                    let genWeeklyRegex = function (period, format) {
-                        let weekStartMoment = moment(period);
-                        let weekEndMoment   = weekStartMoment.clone().endOf('week');
-
-                        return new RegExp('^' +
-                            weekStartMoment.format(format) + '|' +
-                            weekEndMoment.format(format) + '$'
-                        );
-                    }
-
-                    /**
-                     * Weekly schedule fallback
-                     * week > month > quarter > year
-                     */
-                    dueRegexes = [
-                        new RegExp('^' + period + '$'),
-                        genWeeklyRegex(period, customJS.Periodic.monthly.format),
-                        genWeeklyRegex(period, customJS.Periodic.quarterly.format),
-                        genWeeklyRegex(period, customJS.Periodic.yearly.format)
-                    ];
-                    break;
-
-                case "daily":
-                    let dayMoment = moment(period);
-
-                    /**
-                     * Daily schedule fallback
-                     * day > week > month > quarter > year
-                     */
-                    dueRegexes = [
-                        new RegExp('^' + period + '$'),
-                        new RegExp('^' + dayMoment.format(customJS.Periodic.weekly.format) + '$'),
-                        new RegExp('^' + dayMoment.format(customJS.Periodic.monthly.format) + '$'),
-                        new RegExp('^' + dayMoment.format(customJS.Periodic.quarterly.format) + '$'),
-                        new RegExp('^' + dayMoment.format(customJS.Periodic.yearly.format) + '$'),
-                    ];
-                    break;
-            }
-
-            // Filter tasks by dueRegexes
-            dueRegexes.some((dueRegex, index) => {
-
-                // Filter tasks with dueRegex
-                tasks = this.schedule.filter(function isDue(task) {
-                    // Recursive filter children
-                    task.children = task.subtasks.filter(isDue);
-                    // Keep incomplete tasks that matches dueRegex
-                    return dueRegex.test(task.due.text) &&
-                            !task.completed;
-                });
-
-                // Tasks found, post processing
-                if (tasks.length) {
-
-                    // Don't render due, if due date is identical to period
-                    if (index == 0) {
-                        tasks.map((task) => {
-                            task.visual = customJS.Dataview.stripField(
-                                task.text,
-                                "due"
-                            );
-                            return task;
-                        })
-                    } else {
-                        // Display task.text directly
-                        tasks.forEach((task) => {task.visual = undefined});
-                    }
-                    // End dueRegex fallback
-                    return true;
-                }
-                // Try next regex if no tasks matched
-                return false;
-            })
-
-            return tasks;
-        }
-
-        /**
-         * Gets overdued schedules of a time period of a project
-         * @param {string} period - The time period of the schedule
-         * @returns {STaks[]} Array of dataview tasks
-         */
-        getOverdueSchedule(period) {
-            let periodType = customJS.Periodic.getType(period);
-            let periodEnd = moment(period, periodType.format).endOf(periodType.unit);
-
-            let tasks = this.schedule.filter(function isOverDue(task) {
-                // Recursive filter children
-                task.children = task.subtasks.filter(isOverDue);
-
-                return !task.completed &&
-                       periodEnd.isAfter(task.due.moment.clone().endOf(task.due.unit));
-            });
-
-            return tasks;
         }
     }
 }

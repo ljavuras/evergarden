@@ -1,0 +1,124 @@
+/**
+ * Journal entries about a period of time with timestamp
+ * 
+ * @author Ljavuras <ljavuras.py@gmail.com>
+ */
+
+/* Parent entry container */
+*:not(.entry):has(> .evergarden.entry) {
+    padding-bottom: var(--size-4-4);
+}
+
+*:has(> .evergarden.comments) {
+    padding-top: var(--size-4-4);
+}
+
+.evergarden.comments {
+    padding: var(--size-4-1) 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-4-4);
+}
+
+.evergarden.entry {
+    padding: var(--size-4-3) var(--size-4-4);
+    cursor: default;
+
+    .evergarden.entry {
+        padding-top: 0;
+        padding-right: 0;
+        padding-bottom: 0;
+        padding-left: var(--size-4-3);
+        border-left: 1px solid var(--text-faint);
+    }
+
+    /* Outer most entry */
+    &:not(.entry .entry) {
+        border: 1px solid var(--background-modifier-border);
+        border-radius: var(--radius-m);
+
+        &.parent {
+            padding-bottom: 0;
+        }
+    }
+    
+    /* Inner most parent entry */
+    &.parent:not(:has(.entry.parent)) {
+        padding-bottom: var(--size-2-3);
+        background-color: var(--background-secondary);
+    }
+
+    .top-bar,
+    .bottom-bar {
+        display: flex;
+        align-items: center;
+        gap: var(--size-4-1);
+
+        .right {
+            margin-left: auto;
+        }
+    }
+
+    .bottom-bar {
+        justify-content: end;
+    }
+
+    .entry-content {
+        white-space-collapse: initial;
+
+        &> *:first-child {
+            margin-top: 0;
+        }
+
+        &> *:last-child {
+            margin-bottom: 0;
+        }
+    }
+
+    .clickable-icon {
+        width: fit-content;
+        height: fit-content;
+    }
+
+    .time-label,
+    .time-label input {
+        font-size: var(--font-ui-smaller);
+        color: var(--text-muted);
+    }
+
+    .time-label input {
+        padding: unset;
+        border: none;
+        background: none;
+        height: unset;
+        box-shadow: none;
+    }
+
+    .more-action {
+        margin-left: auto;
+    }
+
+    textarea {
+        field-sizing: content;
+        width: 100%;
+        padding: var(--size-2-1) 0;
+        font-size: var(--font-text-size);
+        resize: none;
+        background-color: transparent;
+        border: none;
+
+        &:focus {
+            box-shadow: none;
+        }
+    }
+}
+
+.evergarden.entry.input {
+    padding: var(--size-4-3) var(--size-4-4);
+    cursor: text;
+
+    .create-entry {
+        width: fit-content;
+        margin-left: auto;
+    }
+}
